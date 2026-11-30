@@ -1,0 +1,78 @@
+diff --git a/build.sh b/build.sh
+index 2dc1e14..8f4a893 100755
+--- a/build.sh
++++ b/build.sh
+@@ -39,12 +39,13 @@ cat <<EOF >"$BUILD_SCRIPT"
+ 
+     git clone --filter=blob:none --branch='$GIT_BRANCH' '$FFMPEG_REPO' ffmpeg
+     cd ffmpeg
++    git checkout --detach '${FFMPEG_COMMIT:?}'
+ 
+     ./configure --prefix=/ffbuild/prefix --pkg-config-flags="--static" \$FFBUILD_TARGET_FLAGS \$FF_CONFIGURE \
+         --extra-cflags="\$FF_CFLAGS" --extra-cxxflags="\$FF_CXXFLAGS" --extra-libs="\$FF_LIBS" \
+         --extra-ldflags="\$FF_LDFLAGS" --extra-ldexeflags="\$FF_LDEXEFLAGS"'$RPATH_LDEXEFLAGS' \
+         --cc="\$CC" --cxx="\$CXX" --ar="\$AR" --ranlib="\$RANLIB" --nm="\$NM" \
+-        --extra-version="\$(date +%Y%m%d)" || { cat ffbuild/config.log; exit 1; }
++        --extra-version=kwebby-nodvd || { cat ffbuild/config.log; exit 1; }
+     make -j\$(nproc) V=1
+     make install install-doc
+ EOF
+diff --git a/download.sh b/download.sh
+index ac68699..651a80c 100755
+--- a/download.sh
++++ b/download.sh
+@@ -19,6 +19,11 @@ mkdir -p "${PWD}"/.cache/downloads
+ for STAGE in scripts.d/*.sh scripts.d/*/*.sh; do
+ 	STAGENAME="$(basename "$STAGE" | sed 's/.sh$//')"
+ 
++	# Only download what the build uses (one stage name per line).
++	if [[ -n "$ONLY_STAGES" ]] && ! grep -qxF "$STAGENAME" "$ONLY_STAGES"; then
++		continue
++	fi
++
+ 	cat <<-EOF >"${DL_SCRIPT_DIR}/${STAGENAME}.sh"
+ 		set -xe -o pipefail
+ 		shopt -s dotglob
+diff --git a/scripts.d/50-rav1e.sh b/scripts.d/50-rav1e.sh
+index ad90c94..d212c89 100755
+--- a/scripts.d/50-rav1e.sh
++++ b/scripts.d/50-rav1e.sh
+@@ -8,7 +8,16 @@ ffbuild_enabled() {
+     return 0
+ }
+ 
++# Save the Rust packages with the source, so the build needs no network and the source archive is complete.
++ffbuild_dockerdl() {
++    default_dl .
++    # The pinned version of cc is broken, and upstream does not react
++    echo 'export CARGO_HOME="$(mktemp -d)" && cargo update cc && mkdir -p .cargo && cargo vendor --versioned-dirs > .cargo/config.toml'
++}
++
+ ffbuild_dockerbuild() {
++    export CARGO_NET_OFFLINE=true
++
+     local myconf=(
+         --prefix="${FFBUILD_PREFIX}"
+         --destdir="${FFBUILD_DESTDIR}"
+@@ -22,9 +31,6 @@ ffbuild_dockerbuild() {
+     # Luckily no target libraries are needed.
+     unset PKG_CONFIG_LIBDIR
+ 
+-    # The pinned version is broken, and upstream does not react
+-    cargo update cc
+-
+     export "AR_${FFBUILD_RUST_TARGET//-/_}"="${AR}"
+     export "RANLIB_${FFBUILD_RUST_TARGET//-/_}"="${RANLIB}"
+     export "NM_${FFBUILD_RUST_TARGET//-/_}"="${NM}"
+diff --git a/scripts.d/zz-final.sh b/scripts.d/zz-final.sh
+index 871cfe0..f4cfb1e 100755
+--- a/scripts.d/zz-final.sh
++++ b/scripts.d/zz-final.sh
+@@ -25,7 +25,6 @@ ffbuild_depends() {
+     echo chromaprint
+     echo dav1d
+     echo davs2
+-    echo dvd
+     echo fdk-aac
+     echo ffnvcodec
+     echo frei0r
