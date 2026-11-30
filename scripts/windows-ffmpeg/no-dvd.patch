@@ -33,6 +33,40 @@ index ac68699..651a80c 100755
  	cat <<-EOF >"${DL_SCRIPT_DIR}/${STAGENAME}.sh"
  		set -xe -o pipefail
  		shopt -s dotglob
+diff --git a/scripts.d/45-fonts/25-freetype.sh b/scripts.d/45-fonts/25-freetype.sh
+index bd92194..e905747 100755
+--- a/scripts.d/45-fonts/25-freetype.sh
++++ b/scripts.d/45-fonts/25-freetype.sh
+@@ -7,6 +7,12 @@ ffbuild_enabled() {
+     return 0
+ }
+ 
++# autogen.sh needs this submodule; save it with the source, so the build needs no network.
++ffbuild_dockerdl() {
++    default_dl .
++    echo "git submodule update --init --depth=1 subprojects/dlg"
++}
++
+ ffbuild_dockerbuild() {
+     ./autogen.sh
+ 
+diff --git a/scripts.d/45-fonts/50-freetype.sh b/scripts.d/45-fonts/50-freetype.sh
+index ecb640f..7871328 100755
+--- a/scripts.d/45-fonts/50-freetype.sh
++++ b/scripts.d/45-fonts/50-freetype.sh
+@@ -7,6 +7,12 @@ ffbuild_enabled() {
+     return 0
+ }
+ 
++# autogen.sh needs this submodule; save it with the source, so the build needs no network.
++ffbuild_dockerdl() {
++    default_dl .
++    echo "git submodule update --init --depth=1 subprojects/dlg"
++}
++
+ ffbuild_dockerbuild() {
+     ./autogen.sh
+ 
 diff --git a/scripts.d/50-rav1e.sh b/scripts.d/50-rav1e.sh
 index ad90c94..d212c89 100755
 --- a/scripts.d/50-rav1e.sh
