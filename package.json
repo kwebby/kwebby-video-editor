@@ -1,0 +1,52 @@
+{
+  "name": "kwebby-video-editor",
+  "productName": "Video Editor and Encoder by Kwebby",
+  "version": "0.1.0",
+  "description": "Video Editor and Encoder by Kwebby: edit, encode and convert video on macOS and Windows",
+  "main": "./out/main/index.js",
+  "private": true,
+  "author": {
+    "name": "Kwebby - Ramanpal Singh",
+    "url": "https://kwebby.com/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwebby/kwebby-video-editor.git"
+  },
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "node scripts/gen-third-party.mjs && electron-vite build",
+    "preview": "electron-vite preview",
+    "headers": "node scripts/add-headers.mjs",
+    "headers:check": "node scripts/add-headers.mjs --check",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "immer": "11.2.10",
+    "lucide-react": "1.72.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.1",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.3.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  },
+  "homepage": "https://kwebby.com/"
+}

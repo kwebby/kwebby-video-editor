@@ -1,0 +1,24 @@
+<!--
+  Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+  © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="380" viewBox="0 0 540 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#eceffa"/>
+    </linearGradient>
+    <linearGradient id="arrow" gradientUnits="userSpaceOnUse" x1="228" y1="0" x2="304" y2="0">
+      <stop offset="0" stop-color="#3f9dff"/>
+      <stop offset="1" stop-color="#8a4dff"/>
+    </linearGradient>
+  </defs>
+  <rect width="540" height="380" fill="url(#bg)"/>
+  <g font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+    <text x="270" y="66" font-size="22" font-weight="700" fill="#1c2033">Video Editor and Encoder</text>
+    <text x="270" y="92" font-size="13" fill="#555c74">Drag the app onto the Applications folder</text>
+    <text x="270" y="350" font-size="13" font-weight="600" fill="#555c74">kwebby.com · Ramanpal Singh</text>
+  </g>
+  <path d="M228 216h70" stroke="url(#arrow)" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M286 199l18 17-18 17" stroke="#8a4dff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

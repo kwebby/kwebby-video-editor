@@ -1,0 +1,124 @@
+/*
+ * Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+ * © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+ */
+/* Help › Open-Source Licences */
+
+.lic-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lic-head h3 {
+  margin: 0;
+}
+.lic-version {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+}
+.lic-p {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.lic-p code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  word-break: break-all;
+}
+.lic-error {
+  margin: 0;
+  color: var(--danger);
+}
+.lic-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lic-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.lic-link-label {
+  color: var(--text-3);
+  min-width: 120px;
+}
+.lic-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-2);
+  text-decoration: none;
+  word-break: break-all;
+}
+.lic-ext:hover {
+  text-decoration: underline;
+}
+.lic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lic-actions a.btn {
+  text-decoration: none;
+}
+.lic-actions .btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.btn.lic-inline {
+  height: 22px;
+  padding: 0 8px;
+  vertical-align: middle;
+}
+.lic-text {
+  margin: 0;
+  max-height: 300px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-monitor);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lic-text:focus-visible {
+  outline: 2px solid var(--line-focus);
+  outline-offset: 1px;
+}
+.lic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.lic-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-3);
+  padding: 4px 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lic-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+}
+.lic-table tr:last-child td {
+  border-bottom: none;
+}
+.lic-lead a {
+  color: var(--accent-2);
+}

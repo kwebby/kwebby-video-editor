@@ -1,0 +1,67 @@
+# Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+# © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+appId: com.kwebby.videoeditor
+productName: Video Editor and Encoder by Kwebby
+copyright: Copyright © 2026 Kwebby · Ramanpal Singh · kwebby.com
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - resources/icon.png
+  - '!**/*.map'
+asar: true
+npmRebuild: false
+# FFmpeg/ffprobe binaries per target live in resources/ffmpeg/<platform>-<arch>/ (see resources/ffmpeg/README.md) and
+# are resolved at runtime from process.resourcesPath/ffmpeg/<platform>-<arch>/. ${platform} expands to the BUILD host,
+# so each OS names its platform explicitly; ${arch} is the target arch.
+fileAssociations:
+  - ext: veproj
+    name: Video Editor Project
+    description: Video Editor and Encoder project or project package
+    role: Editor
+mac:
+  icon: build/icon.icns
+  category: public.app-category.video
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  extraResources:
+    - from: resources/ffmpeg/darwin-${arch}
+      to: ffmpeg/darwin-${arch}
+      filter: ['ffmpeg', 'ffprobe', 'LICENSE*', 'README*']
+  minimumSystemVersion: '13.0'
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.inherit.plist
+  # Signing uses the "Developer ID Application" certificate in the Keychain (or CSC_LINK / CSC_KEY_PASSWORD).
+  # electron-builder's own notarize needs Apple ID env vars, so it stays off; build/notarize-app.cjs (afterSign) and
+  # build/notarize-dmg.cjs (afterAllArtifactBuild) notarize + staple with a notarytool Keychain profile instead.
+  # SKIP_NOTARIZE=1 skips both for a quick local build.
+  notarize: false
+dmg:
+  sign: true
+  artifactName: Kwebby-Video-Editor-${version}-mac-${arch}.${ext}
+win:
+  icon: build/icon-win.png
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+  artifactName: Kwebby-Video-Editor-${version}-win-${arch}.${ext}
+  extraResources:
+    - from: resources/ffmpeg/win32-${arch}
+      to: ffmpeg/win32-${arch}
+      filter: ['ffmpeg.exe', 'ffprobe.exe', '*.dll', 'LICENSE*', 'README*']
+  signExts: ['ffmpeg.exe', 'ffprobe.exe']
+nsis:
+  # one installer per architecture (no combined x64 + arm64 installer)
+  buildUniversalInstaller: false
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+afterSign: build/notarize-app.cjs
+afterAllArtifactBuild: build/notarize-dmg.cjs
+publish: null

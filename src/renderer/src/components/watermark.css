@@ -1,0 +1,41 @@
+/*
+ * Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+ * © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+ */
+/* kwebby.com · Ramanpal Singh credit (bottom bar and dialogs) */
+
+.kw-watermark {
+  color: var(--text-3);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.kw-watermark:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.kw-watermark:focus-visible {
+  outline: 2px solid var(--line-focus);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.app-credit {
+  flex: 0 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 12px;
+  background: var(--bg-chrome);
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.modal-credit {
+  flex: 0 0 auto;
+  padding: 0 16px 8px;
+  background: var(--bg-panel-2); /* same as .modal-footer */
+  font-size: var(--fs-xs);
+  text-align: center;
+}

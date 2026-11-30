@@ -1,0 +1,23 @@
+node_modules
+out
+dist
+release
+*.log
+.DS_Store
+resources/ffmpeg/*/*
+!resources/ffmpeg/*/.gitkeep
+
+# Claude files and internal notes
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+docs/research/
+
+# secrets and signing files
+.env*
+*.p12
+*.p8
+*.pem
+*.cer
+*.mobileprovision

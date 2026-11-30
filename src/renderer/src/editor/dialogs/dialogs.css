@@ -1,0 +1,147 @@
+/*
+ * Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+ * © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+ */
+.pd-modal {
+  width: min(720px, calc(100vw - 48px));
+}
+.pd-modal.wide {
+  width: min(980px, calc(100vw - 48px));
+}
+.pd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pd-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.pd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel-2);
+  min-width: 0;
+}
+.pd-span {
+  grid-column: 1 / -1;
+}
+.pd-section h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.pd-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.pd-check input:disabled + * {
+  opacity: 0.5;
+}
+.pd-note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.pd-lead {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.pd-facts {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.pd-facts dt {
+  color: var(--text-3);
+}
+.pd-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pd-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pd-progress .muted {
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pkg-progress {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 150;
+  display: flex;
+  gap: 10px;
+  width: 320px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow);
+}
+.pkg-progress-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+.pkg-progress-body .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .pd-grid,
+  .pd-row2 {
+    grid-template-columns: 1fr;
+  }
+}

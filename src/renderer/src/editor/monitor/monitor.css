@@ -1,0 +1,438 @@
+/*
+ * Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+ * © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+ */
+/* ------------------------------------------------------------------ Source / Program monitors */
+
+.monitor-panel .panel-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.mon-viewport {
+  flex: 1;
+  min-height: 60px;
+  position: relative;
+  background: var(--bg-monitor);
+  overflow: hidden;
+}
+.mon-viewport.zoomed {
+  overflow: auto;
+}
+.mon-area {
+  position: relative;
+}
+.mon-stage {
+  position: absolute;
+  transform-origin: 0 0;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  contain: layout paint;
+}
+.mon-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* compositor layers (all in sequence pixels inside the scaled stage) */
+.cmp-layers {
+  position: absolute;
+  inset: 0;
+}
+.cmp-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+.cmp-box {
+  position: absolute;
+  transform-origin: 50% 50%;
+}
+.cmp-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.cmp-tint {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+.cmp-graphic {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.cmp-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 1em;
+  text-align: center;
+  color: #c9c9d1;
+  background: repeating-linear-gradient(135deg, #18181c 0 18px, #1d1d22 18px 36px);
+  font-family: var(--font-ui);
+  line-height: 1.2;
+}
+.cmp-placeholder strong {
+  font-weight: 600;
+}
+.cmp-placeholder span {
+  opacity: 0.7;
+  font-size: 0.8em;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp-placeholder.offline {
+  color: #fff;
+  background: linear-gradient(180deg, #e0525a, #8f2a33);
+}
+
+/* direct manipulation overlay */
+.pm-interact {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.pm-interact.dragging {
+  cursor: move !important;
+}
+.pm-overlay {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+.pm-sel {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: crispEdges;
+}
+.locked .pm-sel {
+  stroke: var(--text-3);
+  stroke-dasharray: 4 3;
+}
+.pm-stem {
+  stroke: var(--accent-2);
+  stroke-width: 1;
+}
+.pm-handle {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 1;
+  pointer-events: all;
+}
+.pm-handle:hover {
+  fill: var(--accent-2);
+}
+.pm-handle.rot {
+  cursor: grab;
+}
+.pm-anchor {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  opacity: 0.85;
+}
+.pm-guide {
+  stroke: #ff5fd2;
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+.pm-draft {
+  fill: rgba(45, 140, 235, 0.14);
+  stroke: var(--accent-2);
+  stroke-width: 1;
+  stroke-dasharray: 5 3;
+}
+.pm-text-editor {
+  position: absolute;
+  z-index: 3;
+  white-space: pre;
+  min-width: 6px;
+  outline: 1px dashed var(--accent-2);
+  outline-offset: 3px;
+  caret-color: var(--accent-2);
+  user-select: text;
+  cursor: text;
+  transform-origin: 50% 50%;
+}
+.mon-safe {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+.mon-safe rect,
+.mon-safe path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+/* timecode bar */
+.mon-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 2px;
+  min-width: 0;
+}
+.mon-tc {
+  color: var(--accent-2);
+  font-size: 13px;
+}
+.tc-live.editable {
+  cursor: text;
+  border-radius: 3px;
+  padding: 1px 3px;
+  margin: -1px -3px;
+}
+.tc-live.editable:hover {
+  background: var(--bg-hover);
+}
+.tc-input {
+  width: 104px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line-focus);
+  border-radius: 3px;
+  background: var(--bg-panel-2);
+  color: var(--accent-2);
+  font-size: 13px;
+  outline: none;
+}
+.mon-dur {
+  color: var(--text-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.mon-select {
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--bg-panel-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.mon-select:focus {
+  outline: none;
+  border-color: var(--line-focus);
+}
+.mon-meta {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* mini scrubber */
+.scrub {
+  flex: 0 0 22px;
+  position: relative;
+  margin: 0 12px;
+  cursor: pointer;
+  touch-action: none;
+}
+.scrub::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+.scrub-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px calc(100% / 20));
+  opacity: 0.8;
+}
+.scrub-range {
+  position: absolute;
+  top: 11px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(45, 140, 235, 0.4);
+}
+.scrub-mark {
+  position: absolute;
+  top: 8px;
+  width: 4px;
+  height: 12px;
+  border: 2px solid var(--accent-2);
+  transform: translateX(-50%);
+}
+.scrub-mark.in {
+  border-right: 0;
+  transform: translateX(-1px);
+}
+.scrub-mark.out {
+  border-left: 0;
+  transform: translateX(-3px);
+}
+.scrub-marker {
+  position: absolute;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+.scrub-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  pointer-events: none;
+}
+.scrub-head::after {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  top: 10px;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent-2);
+}
+.scrub-head-cap {
+  position: absolute;
+  left: -6px;
+  top: 2px;
+  width: 12px;
+  height: 11px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+
+/* transport */
+.mon-transport {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 2px 8px 7px;
+}
+.mon-tgroup {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.tbtn {
+  width: 28px;
+  height: 26px;
+  color: var(--text-2);
+}
+.tbtn.play {
+  width: 34px;
+  color: var(--text);
+}
+.tbtn.wide {
+  width: auto;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: var(--fs-xs);
+}
+.tbtn.active {
+  color: var(--accent-2);
+}
+.tbtn.play.active {
+  background: transparent;
+}
+
+/* source monitor */
+.src-picture {
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}
+.src-picture:active {
+  cursor: grabbing;
+}
+.src-picture video,
+.src-picture img,
+.src-picture canvas {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.src-picture .src-wave {
+  width: 100%;
+  height: 100%;
+}
+.src-unavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-2);
+  text-align: center;
+  padding: 16px;
+}
+.src-unavailable.offline {
+  color: #fff;
+  background: linear-gradient(180deg, #c8464f, #7d2730);
+}
+.src-drag-handles {
+  display: flex;
+  gap: 2px;
+}
+.src-drag {
+  cursor: grab;
+}
+.src-empty {
+  position: absolute;
+  inset: 0;
+}
+.src-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+}
+.mon-tabs-effect {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
