@@ -1,8 +1,20 @@
-# Video Editor and Encoder by Kwebby
+# Free Video Encoder and Editor
 
-Desktop video editor, encoder and converter for **macOS and Windows** (Electron + React + FFmpeg).
+**Video Editor and Encoder by Kwebby** is a free desktop video editor, encoder and converter for **macOS and Windows**
+(Electron + React + FFmpeg).
 Made by **Ramanpal Singh** at [Kwebby](https://kwebby.com/) — [kwebby.com](https://kwebby.com/) ·
 [hire us](https://kwebby.com/contact). Branding lives in `src/shared/brand.ts`.
+
+## Download
+
+Get the Mac installers from the [latest release](https://github.com/kwebby/kwebby-video-editor/releases/latest)
+(macOS 13 or later, signed and notarized by Apple):
+- **Apple silicon** (M1 and later): the file ending in `mac-arm64.dmg`
+- **Intel Macs**: the file ending in `mac-x64.dmg`
+
+Windows installers aren't available yet. The same release includes the source code of the bundled FFmpeg (GPL v3).
+
+## Features
 
 - **Home**: recent projects, new/open project, engine status (FFmpeg version, detected hardware encoders).
 - **Convert**: drop files and pick a target (MP4, MOV, WebM, MKV remux, GIF, MP3, WAV, M4A). Uses stream copy when it can.
@@ -130,7 +142,9 @@ that aren't published.
 
 ## Copyright
 
-© 2026 Kwebby · Ramanpal Singh · [kwebby.com](https://kwebby.com/). All rights reserved. The source is public to read,
-but no licence to use, copy or redistribute it is granted. To use it, [contact Kwebby](https://kwebby.com/contact).
+© 2026 Kwebby · Ramanpal Singh · [kwebby.com](https://kwebby.com/). All rights reserved.
+
+The app is free to download and use. The source code is public to read, but no licence to copy, change or redistribute
+it is granted. For anything else, [contact Kwebby](https://kwebby.com/contact).
 
 FFmpeg, Electron and the libraries listed under **Help › Open-Source Licences…** keep their own licences.
