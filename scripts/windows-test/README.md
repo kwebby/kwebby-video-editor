@@ -1,7 +1,8 @@
 # Windows app test
 
 `.github/workflows/windows-test.yml` builds the installer on x64 and Arm Windows, then runs `run.mjs`, which uses the
-app like a person would:
+app like a person would. Start it by hand from the Actions page. To test a published installer instead of the one it
+builds, enter that release's name, such as `v0.1.0`. It checks:
 
 1. **Install:** goes through every installer page, lets the last page open the app, then checks the files, shortcuts
    and `.veproj` file type. It also checks that the window fits a 1280×720 screen.
@@ -18,8 +19,8 @@ clicks and keys that would go to another program, and `run.mjs` then focuses the
 Arm machines start with Windows' privacy settings screen over the desktop, so its `first-use` action closes that screen
 without choosing anything.
 
-Each run uploads a report, screenshots and SHA-256 sums of the installed files, but **never the installers**. They're
-built on GitHub's computers, so they aren't the exact files in a release.
+Each run uploads a report, screenshots and SHA-256 sums of the installed files, but **never the installers**. Unless
+you enter a release name, it tests an installer built on GitHub's computers, not the exact file in a release.
 
 It can't judge how the app looks or sounds, and GitHub's computers have no graphics card for hardware encoding, so
 also test by hand before a release.

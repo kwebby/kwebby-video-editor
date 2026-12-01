@@ -7,12 +7,22 @@ Made by **Ramanpal Singh** at [Kwebby](https://kwebby.com/) — [kwebby.com](htt
 
 ## Download
 
-Get the Mac installers from the [latest release](https://github.com/kwebby/kwebby-video-editor/releases/latest)
-(macOS 13 or later, signed and notarized by Apple):
-- **Apple silicon** (M1 and later): the file ending in `mac-arm64.dmg`
-- **Intel Macs**: the file ending in `mac-x64.dmg`
+Get the installer for your computer from the
+[latest release](https://github.com/kwebby/kwebby-video-editor/releases/latest):
 
-Windows installers aren't available yet. The same release includes the source code of the bundled FFmpeg (GPL v3).
+| Your computer | File ending in |
+| --- | --- |
+| Mac with Apple silicon (M1 and later) | `mac-arm64.dmg` |
+| Mac with an Intel processor | `mac-x64.dmg` |
+| Windows PC with an Intel or AMD processor (most PCs) | `win-x64.exe` |
+| Windows PC with an Arm processor | `win-arm64.exe` |
+
+- **Mac:** macOS 13 or later. The installers are signed and notarized by Apple.
+- **Windows:** Windows 10 or later. The installers aren't signed yet, so Windows may show "Windows protected your PC".
+  Only continue with **More info › Run anyway** if you downloaded the file from this repository's release page. The
+  release notes explain how to check it with `SHA256SUMS.txt`.
+
+The same release has the source code of the bundled FFmpeg (GPL v3).
 
 ## Features
 
@@ -84,7 +94,7 @@ It is never added to exported, encoded or converted media.
 
 ## Open-source licences
 
-**Help › Open-Source Licences…** (and the link in the Home footer) shows:
+**Help › Open-Source Licences…** (**Menu › Help** on Windows, or the link in the Home footer) shows:
 - the FFmpeg in use, with its GPL v3 text, build details and source links (read from the `LICENSE.txt` / `README.txt`
   next to the bundled binaries);
 - Electron and Chromium, including Chromium's own notices file;
