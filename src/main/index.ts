@@ -2,7 +2,7 @@
  * Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
  * © 2026 Kwebby · Ramanpal Singh. All rights reserved.
  */
-import { BrowserWindow, Menu, app, dialog, ipcMain, shell, type MenuItemConstructorOptions } from 'electron';
+import { BrowserWindow, Menu, app, dialog, ipcMain, screen, shell, type MenuItemConstructorOptions } from 'electron';
 import { join } from 'node:path';
 import { APP_FULL_NAME, AUTHOR, COMPANY, COMPANY_URL, COPYRIGHT, HIRE_URL, WATERMARK } from '../shared/brand';
 import { IPC } from '../shared/ipc';
@@ -35,11 +35,14 @@ export function getMainWindow(): BrowserWindow | null {
 
 function createWindow(): void {
   allowClose = false;
+  // Electron fits the starting size to the screen, but not the minimum. A 1080p laptop at 150% scaling has only about
+  // 1280 × 672 without the taskbar.
+  const space = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
     width: 1560,
     height: 960,
-    minWidth: 1100,
-    minHeight: 700,
+    minWidth: Math.min(1100, space.width),
+    minHeight: Math.min(700, space.height),
     show: false,
     title: APP_NAME,
     backgroundColor: '#121214',

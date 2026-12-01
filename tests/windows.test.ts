@@ -40,6 +40,7 @@ describe('Windows installer', () => {
     const name = /ext: veproj\n\s+name: (.+)/.exec(config)?.[1];
     expect(name).toBeTruthy();
     expect(read('build/installer.nsh')).toContain(`"Software\\Classes\\${name}\\shell\\open\\command" "" '"$appExe" "%1"'`);
+    expect(read('build/installer.nsh')).toContain(`\${If} $0 == "${name}"`);
   });
 
   it('uses the same app id as the app', () => {

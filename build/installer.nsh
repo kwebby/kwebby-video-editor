@@ -10,3 +10,13 @@
 !macro customInstall
   WriteRegStr SHELL_CONTEXT "Software\Classes\Video Editor Project\shell\open\command" "" '"$appExe" "%1"'
 !macroend
+
+; On uninstall, electron-builder removes that file type but leaves .veproj pointing to it.
+!macro customUnInstall
+  Push $0
+  ReadRegStr $0 SHELL_CONTEXT "Software\Classes\.veproj" ""
+  ${If} $0 == "Video Editor Project"
+    DeleteRegValue SHELL_CONTEXT "Software\Classes\.veproj" ""
+  ${EndIf}
+  Pop $0
+!macroend
