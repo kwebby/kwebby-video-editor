@@ -13,9 +13,10 @@ app like a person would:
    exports a project package and unpacks it.
 5. **Uninstall:** checks that the app, shortcuts and file type are removed, and that projects and videos are kept.
 
-`native.ps1` does the parts outside the app: real clicks, key presses, file windows and desktop screenshots. Clicks and
-keys stop with an error if they would go to another program. GitHub's Arm machines start with Windows' privacy settings
-screen over the desktop, so its `first-use` action closes that screen without choosing anything.
+`native.ps1` does the parts outside the app: real clicks, key presses, file windows and desktop screenshots. It refuses
+clicks and keys that would go to another program, and `run.mjs` then focuses the app's window and tries again. GitHub's
+Arm machines start with Windows' privacy settings screen over the desktop, so its `first-use` action closes that screen
+without choosing anything.
 
 Each run uploads a report, screenshots and SHA-256 sums of the installed files, but **never the installers**. They're
 built on GitHub's computers, so they aren't the exact files in a release.

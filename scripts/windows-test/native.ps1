@@ -239,6 +239,7 @@ switch ($Action) {
     [System.Windows.Forms.Clipboard]::SetText($A)
     [System.Windows.Forms.SendKeys]::SendWait('^a')
     Start-Sleep -Milliseconds 150
+    Assert-Program ([Desk]::ForegroundOwner()) $B 'text'
     [System.Windows.Forms.SendKeys]::SendWait('^v')
     Start-Sleep -Milliseconds 400
     Out-Json @{ pasted = $A }

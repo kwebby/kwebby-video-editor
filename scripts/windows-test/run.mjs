@@ -105,37 +105,55 @@ async function dialogWindow(match, ms = 20_000) {
 
 const type = (text) => native('keys', text, exeName);
 
+/** Bring one of the app's windows to the front, clicking its title bar if Windows won't focus it. */
+async function focusWindow(handle) {
+  const w = windows().find((x) => x.Handle === handle);
+  check(w, 'The window to focus has closed');
+  if (native('focus', handle).focused) return;
+  native('click', w.Left + 200, w.Top + 16, exeName);
+  await sleep(500);
+}
+
+/**
+ * Send clicks or keys to one of the app's windows. Another program's window can open at any time and take the focus.
+ * native.ps1 then refuses to send anything, so it's safe to focus the app's window and start again.
+ */
+async function sendTo(handle, action) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await focusWindow(handle);
+      return await action();
+    } catch (err) {
+      const reason = /The \w+ would go to .*?(?=\r|\n|$)|No menu window appeared/.exec(err.message)?.[0];
+      if (attempt === 6 || !reason) throw err;
+      console.log(`      trying again: ${reason}`);
+      await sleep(2000);
+    }
+  }
+}
+
 /** Type a path in an open, save or folder window, and confirm it. */
 async function chooseFile(title, path, folder = false) {
-  const dialog = await dialogWindow(title);
+  const { Handle } = await dialogWindow(title);
   await sleep(1200);
-  native('focus', dialog.Handle);
-  native('paste', path, exeName);
-  native('screenshot', picture(title));
-  type('{ENTER}');
+  await sendTo(Handle, () => {
+    native('paste', path, exeName);
+    native('screenshot', picture(title));
+    type('{ENTER}');
+  });
   if (folder) {
     // The first Enter opens the folder; the second one chooses it.
     await sleep(1500);
-    native('screenshot', picture(title));
-    type('{ENTER}');
+    await sendTo(Handle, () => {
+      native('screenshot', picture(title));
+      type('{ENTER}');
+    });
   }
-  await until(() => !windows().some((w) => w.Handle === dialog.Handle), `the "${title}" window to close`);
+  await until(() => !windows().some((w) => w.Handle === Handle), `the "${title}" window to close`);
 }
 
-async function focusApp() {
-  const w = await until(() => appWindow(), 'the app window');
-  if (!native('focus', w.Handle).focused) {
-    // Click the app's name in its title bar, as a person would.
-    const p = await point('.topbar-brand');
-    await clickScreen(p);
-    await sleep(500);
-  }
-}
-
-async function keys(text) {
-  await focusApp();
-  type(text);
-}
+const sendToApp = async (action) => sendTo((await until(() => appWindow(), 'the app window')).Handle, action);
+const keys = (text) => sendToApp(() => type(text));
 
 /** Real mouse click at a point in the page. */
 async function clickScreen({ x, y }) {
@@ -436,20 +454,27 @@ ffmpeg('-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=30:duration=${SECONDS}`,
   '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ac', '2', clip);
 ffmpeg('-f', 'lavfi', '-i', `sine=frequency=880:sample_rate=48000:duration=${SECONDS}`, tone);
 
-if (WIN) {
-  await step('The Menu button opens the Windows menu, and its items work', async () => {
-    await focusApp();
+/** Click Menu, open Help and choose an item (0 = the first). If another window takes the focus, the menu closes. */
+function chooseHelpItem(index, pictures = false) {
+  return sendToApp(async () => {
     const known = new Set(windows().map((w) => w.Handle));
     await clickScreen(await point('.topbar-menu'));
     await sleep(1000);
     const menu = windows().find((w) => !known.has(w.Handle) && copies().some((p) => p.id === w.ProcessId));
-    await screenshot('menu');
+    if (pictures) await screenshot('menu');
     check(menu, 'No menu window appeared');
-    // File, Edit, View, Window, Help; then Hire us, Visit, Open-Source Licences.
-    type('{DOWN 5}{RIGHT}');
+    type('{DOWN 5}{RIGHT}'); // File, Edit, View, Window, Help
     await sleep(600);
-    native('screenshot', picture('help menu'));
-    type('{DOWN 2}{ENTER}');
+    if (pictures) native('screenshot', picture('help menu'));
+    type(`{DOWN ${index}}{ENTER}`);
+    return menu;
+  });
+}
+
+if (WIN) {
+  await step('The Menu button opens the Windows menu, and its items work', async () => {
+    // Help's items are Hire us, Visit, Open-Source Licences and About.
+    const menu = await chooseHelpItem(2, true);
     await until(() => js("!!document.querySelector('#lic-ffmpeg')"), 'the Licences window');
     await sleep(500);
     await screenshot('licences');
@@ -459,12 +484,7 @@ if (WIN) {
   });
 
   await step('Help > About opens', async () => {
-    await focusApp();
-    await clickScreen(await point('.topbar-menu'));
-    await sleep(800);
-    type('{DOWN 5}{RIGHT}');
-    await sleep(400);
-    type('{DOWN 3}{ENTER}');
+    await chooseHelpItem(3);
     const about = await dialogWindow(NAME, 10_000);
     await sleep(500);
     native('screenshot', picture('about'));
