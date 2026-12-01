@@ -1,7 +1,8 @@
 # Bundled FFmpeg
 
 `scripts/fetch-ffmpeg.sh` fills these folders with pinned, SHA-256-checked **GPLv3 FFmpeg 9.1** builds:
-Mac from Martin Riedl's build server (static, arm64 + x86_64), Windows from BtbN/FFmpeg-Builds (`gpl-shared`, x64 + arm64).
+Mac from Martin Riedl's build server (static, arm64 + x86_64), Windows from our own workflow (`gpl-shared`, x64 + arm64;
+see `scripts/windows-ffmpeg/`). FFmpeg-Builds' ready-made Windows builds include libdvdcss, so don't use them.
 Each folder gets `LICENSE.txt` and a `README.txt` with the configuration, library versions and source locations; both
 ship inside the app next to the binaries. The binaries themselves are not committed (see `.gitignore`).
 
