@@ -73,7 +73,7 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
-  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
   [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "EnumDisplaySettingsW")]
   static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE dm);
   [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "ChangeDisplaySettingsW")]
@@ -139,9 +139,12 @@ public static class Desk {
 
   public static bool Focus(long handle) {
     IntPtr h = new IntPtr(handle);
-    // Windows only lets a program take the focus right after input, so send a harmless key first.
-    keybd_event(0x7E, 0, 0, UIntPtr.Zero);
-    keybd_event(0x7E, 0, 2, UIntPtr.Zero);
+    if (GetForegroundWindow() == h) return true;
+    // Windows may refuse to change the focus without input. Never press a key to get around that, as it would go to
+    // whichever program is in front. Bring the window to the top (0x13: don't move, resize or focus it), so the caller
+    // can click it instead.
+    SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x13);
+    SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x13);
     SetForegroundWindow(h);
     Thread.Sleep(400);
     return GetForegroundWindow() == h;
@@ -216,7 +219,7 @@ switch ($Action) {
   # resolution <width> <height>
   'resolution' { Out-Json @{ result = [Desk]::Resolution([int]$A, [int]$B) } }
 
-  # focus <window>
+  # focus <window>: bring it to the top and try to focus it, without sending any input
   'focus' { Out-Json @{ focused = [Desk]::Focus([long]$A) } }
 
   # click <x> <y> <program.exe>, keys <SendKeys text> <program.exe>, paste <text> <program.exe> (replaces the field's text).
