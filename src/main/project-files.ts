@@ -29,12 +29,28 @@ export function safeFileName(name: string, fallback = 'Untitled Project'): strin
 export const sameFile = (a: string, b: string) =>
   process.platform === 'linux' ? resolve(a) === resolve(b) : resolve(a).toLowerCase() === resolve(b).toLowerCase();
 
+/**
+ * Rename a finished temp file over `to`. On Windows, OneDrive, antivirus or search indexing can hold the old file for a
+ * moment, so a refused rename is retried for about 3 seconds.
+ */
+export async function replaceFile(from: string, to: string): Promise<void> {
+  for (let wait = 50; ; wait *= 2) {
+    try {
+      return await fsp.rename(from, to);
+    } catch (err) {
+      const busy = ['EPERM', 'EACCES', 'EBUSY'].includes((err as NodeJS.ErrnoException).code ?? '');
+      if (process.platform !== 'win32' || !busy || wait > 1600) throw err;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
 export async function atomicWrite(path: string, data: string | Buffer): Promise<void> {
   await fsp.mkdir(dirname(path), { recursive: true });
   const tmp = `${path}.${process.pid}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.tmp`;
   try {
     await fsp.writeFile(tmp, data);
-    await fsp.rename(tmp, path);
+    await replaceFile(tmp, path);
   } catch (err) {
     await fsp.unlink(tmp).catch(() => undefined);
     throw err;

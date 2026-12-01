@@ -16,6 +16,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, promises as fsp, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
+import { fillPassLogs } from '../../shared/presets';
 import type { JobKind, JobSpec, JobState } from '../../shared/types';
 import { ffmpegInfo, ffmpegMajor } from './info';
 import { resolveFfmpeg } from './paths';
@@ -229,9 +230,7 @@ export class JobQueue {
 
   private buildArgs(entry: Entry): string[] {
     const st = entry.state;
-    let args = st.args.map((a) =>
-      a.replace(PASSLOG_RE, (_m, pid: string) => join(appTempDir(), `passlog-${pid}`)),
-    );
+    let args = fillPassLogs(st.args, (pid) => join(appTempDir(), `passlog-${pid}`));
     if (st.filterComplex) {
       let opt: string[];
       if (st.filterComplex.length > INLINE_GRAPH_LIMIT) {

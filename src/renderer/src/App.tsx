@@ -3,7 +3,7 @@
  * © 2026 Kwebby · Ramanpal Singh. All rights reserved.
  */
 import { useEffect } from 'react';
-import { Clapperboard, Film, Home, Repeat2, Cpu, Upload } from 'lucide-react';
+import { Clapperboard, Film, Home, Menu, Repeat2, Cpu, Upload } from 'lucide-react';
 import { APP_FULL_NAME, APP_SHORT_NAME, COMPANY } from '@shared/brand';
 import { useApp, type View } from './app-store';
 import { useEditor } from './editor/store';
@@ -52,9 +52,12 @@ export function App() {
     void refreshRecent();
     const offJobs = window.api.onJobUpdate?.((job) => upsertJob(job));
     const offMenu = window.api.onMenu?.((cmd) => void runMenuCommand(cmd));
+    const offOpened = window.api.onOpenedFile?.(() => void openFileFromSystem());
+    void openFileFromSystem();
     return () => {
       offJobs?.();
       offMenu?.();
+      offOpened?.();
     };
   }, []);
 
@@ -65,6 +68,19 @@ export function App() {
   return (
     <div className={`app platform-${platform}`}>
       <header className="topbar drag">
+        {platform !== 'darwin' && (
+          <button
+            className="topbar-menu no-drag"
+            aria-haspopup="menu"
+            title="File, Edit, View, Window and Help"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              window.api.showMenu(r.left, r.bottom + 4);
+            }}
+          >
+            <Menu size={15} /> Menu
+          </button>
+        )}
         <div className="topbar-brand" title={APP_FULL_NAME}>
           <Clapperboard size={16} />
           <span>{APP_SHORT_NAME}</span>
@@ -81,7 +97,7 @@ export function App() {
         <div className="topbar-title">
           {view === 'edit' && (
             <>
-              {projectName}
+              <span title={projectName}>{projectName}</span>
               {dirty && <span className="dirty-dot" title="Unsaved changes" />}
             </>
           )}
@@ -114,6 +130,14 @@ export function App() {
       {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
     </div>
   );
+}
+
+/** Open the project the user double-clicked in Explorer or Finder, if one is waiting. */
+async function openFileFromSystem(): Promise<void> {
+  const path = await window.api.takeOpenedFile?.();
+  if (!path) return;
+  if (path === useEditor.getState().projectPath) useApp.getState().setView('edit');
+  else await openProject(path);
 }
 
 async function runMenuCommand(cmd: string): Promise<void> {

@@ -460,5 +460,12 @@ export interface DesktopApi {
   confirmClose(): void;
   /* menu */
   onMenu(callback: (command: string) => void): () => void;
+  /** Show the app menu at a point in the window (Windows and Linux have no visible menu bar). */
+  showMenu(x: number, y: number): void;
   setTitle(title: string): void;
+  /* project opened from Explorer or Finder */
+  /** The project file waiting to be opened, if any. Returned once. */
+  takeOpenedFile(): Promise<string | null>;
+  /** Called when another project file is waiting. */
+  onOpenedFile(callback: () => void): () => void;
 }

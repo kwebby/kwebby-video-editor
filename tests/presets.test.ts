@@ -13,6 +13,9 @@ import {
   buildVideoFilters,
   commandPreview,
   convertSettings,
+  convertTargetDetail,
+  CONVERT_TARGETS,
+  describeSettings,
   ENCODE_PRESETS,
   estimateSize,
   expectedDuration,
@@ -261,6 +264,19 @@ describe('remux, audio and trimming', () => {
     expect(mp4).toEqual(expect.arrayContaining(['-c:v', 'copy', '-c:a', 'aac']));
     const webm = buildEncodeArgs('/in.mov', '/out.webm', s({ container: 'webm' }, 'remux'), probe(), ALL, []);
     expect(webm).toEqual(expect.arrayContaining(['-c:v', 'libvpx-vp9', '-c:a', 'libopus']));
+  });
+
+  it('uses AV1 when FFmpeg has no VP9 encoder (Windows Arm), for presets, conversions and remuxes', () => {
+    const arm = ALL.filter((e) => e !== 'libvpx-vp9');
+    const av1 = ['-c:v', 'libsvtav1', '-crf', '32', '-pix_fmt', 'yuv420p', '-c:a', 'libopus'];
+    expect(buildEncodeArgs('/in.mov', '/out.webm', s({}, 'vp9'), probe(), arm, [])).toEqual(expect.arrayContaining(av1));
+    expect(buildEncodeArgs('/in.mov', '/out.webm', convertSettings('webm', 'balanced', probe()), probe(), arm, [])).toEqual(expect.arrayContaining(av1));
+    expect(buildEncodeArgs('/in.mov', '/out.webm', s({ container: 'webm' }, 'remux'), probe(), arm, [])).toEqual(expect.arrayContaining(['-c:v', 'libsvtav1']));
+    expect(describeSettings(s({}, 'vp9'), probe(), arm, []).video).toBe('AV1 · CRF 32');
+    const twoPass = s({ rateControl: 'bitrate', twoPass: true }, 'vp9');
+    expect(buildEncodePasses('/in.mov', '/out.webm', twoPass, probe(), arm, [], { passLogId: 'a' }).map((p) => p.includes('libsvtav1'))).toEqual([true, true]);
+    const webm = CONVERT_TARGETS.find((t) => t.id === 'webm')!;
+    expect([convertTargetDetail(webm, arm), convertTargetDetail(webm, ALL), convertTargetDetail(webm, [])]).toEqual(['AV1 · Opus', webm.detail, webm.detail]);
   });
 
   it('audio presets extract the first audio stream', () => {

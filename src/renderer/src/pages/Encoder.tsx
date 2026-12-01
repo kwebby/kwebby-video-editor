@@ -215,7 +215,7 @@ async function startQueue(): Promise<void> {
       if (settings.trimStart != null && settings.trimEnd != null && settings.trimEnd <= settings.trimStart) throw new Error('Trim out point must be after the in point');
       const output = item.outputCustom ? item.output : await uniqueOutputPath(item.output, reserved);
       if (output !== item.output) renamed++;
-      const eff = effectiveSettings(settings, item.probe);
+      const eff = effectiveSettings(settings, item.probe, caps.encoders);
       const passes = buildEncodePasses(item.path, output, eff, item.probe, caps.encoders, caps.hwEncoders, {
         passLogId: `${item.id}-${Date.now().toString(36)}`,
         ffmpegMajor: ffMajor(caps),

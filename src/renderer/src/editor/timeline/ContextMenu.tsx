@@ -21,6 +21,7 @@ import {
   unlinkClips,
 } from '@shared/ops';
 import { clipEnd, clipsOnTrack, EPS } from '@shared/model';
+import { shortcut } from '../../pages/page-utils';
 import { getSequence, useEditor } from '../store';
 import { useTimelineUi, type MenuTarget } from './tl-store';
 
@@ -168,7 +169,7 @@ function buildItems(target: MenuTarget, startRename: (id: string) => void): Item
       {
         kind: 'item',
         label: 'Cut at Playhead',
-        hint: '⌘K',
+        hint: shortcut('Cmd+K'),
         disabled: !inside,
         run: () => edit('Razor', (_p, sq) => razorClip(sq, clip.id, ph, s.linkedSelection)),
       },
@@ -238,7 +239,7 @@ function buildItems(target: MenuTarget, startRename: (id: string) => void): Item
       {
         kind: 'item',
         label: 'Ripple Delete',
-        hint: '⇧⌫',
+        hint: window.api.platform === 'darwin' ? '⇧⌫' : 'Shift+Del',
         run: () => {
           edit('Ripple Delete', (_p, sq) => deleteClips(sq, ids, true, s.linkedSelection));
           s.setSelection([]);

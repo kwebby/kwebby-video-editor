@@ -83,7 +83,7 @@ export function EncodeSettingsPanel({ item }: { item: EncodeItem }) {
   const encoders = ffmpeg?.encoders ?? [];
   const hw = ffmpeg?.hwEncoders ?? [];
   const container = CONTAINERS[s.container];
-  const eff = useMemo(() => effectiveSettings(s, probe), [s, probe]);
+  const eff = useMemo(() => effectiveSettings(s, probe, ffmpeg?.encoders), [s, probe, ffmpeg]);
   const codecInfo = VIDEO_CODECS[s.videoCodec];
   const audioOnly = container.kind === 'audio';
   const isGif = s.container === 'gif';
@@ -191,6 +191,7 @@ export function EncodeSettingsPanel({ item }: { item: EncodeItem }) {
                   {eff.videoCodec !== 'copy' ? `; ${probe?.videoCodec} can’t go into ${container.label}, so it will be re-encoded as ${VIDEO_CODECS[eff.videoCodec].label}` : ''}.
                 </p>
               )}
+              {s.videoCodec === 'vp9' && eff.videoCodec === 'av1' && <p className="cf-hint">This FFmpeg can’t encode VP9, so AV1 is used instead.</p>}
               {s.videoCodec === 'prores' && (
                 <Field label="Profile" htmlFor={`${id}-prof`}>
                   <select id={`${id}-prof`} className="select" value={s.videoProfile ?? 'hq'} onChange={(e) => set({ videoProfile: e.target.value })}>

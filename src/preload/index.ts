@@ -59,7 +59,14 @@ const api: DesktopApi = {
     ipcRenderer.on(IPC.menu, listener);
     return () => ipcRenderer.removeListener(IPC.menu, listener);
   },
+  showMenu: (x, y) => ipcRenderer.send(IPC.showMenu, x, y),
   setTitle: (title) => ipcRenderer.send(IPC.setTitle, title),
+  takeOpenedFile: () => ipcRenderer.invoke(IPC.takeOpenedFile),
+  onOpenedFile: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on(IPC.openedFile, listener);
+    return () => ipcRenderer.removeListener(IPC.openedFile, listener);
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

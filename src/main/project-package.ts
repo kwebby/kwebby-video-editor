@@ -17,7 +17,7 @@ import yauzl from 'yauzl';
 import yazl from 'yazl';
 import { APP_FULL_NAME, PROJECT_EXT, WATERMARK } from '../shared/brand';
 import type { ExportPackageOptions, PackageProgress, Project } from '../shared/types';
-import { projectJson, projectsDir, resolveProjectPaths, safeFileName, serializeProject, validateProject } from './project-files';
+import { projectJson, projectsDir, replaceFile, resolveProjectPaths, safeFileName, serializeProject, validateProject } from './project-files';
 
 const FORMAT = 'veproj-package';
 type Progress = (p: PackageProgress) => void;
@@ -133,7 +133,7 @@ export async function writePackage(project: Project, options: ExportPackageOptio
     progress({ phase: 'export', done, total, error: err.message, finished: true });
     throw err;
   });
-  await fsp.rename(partial, target);
+  await replaceFile(partial, target);
   progress({ phase: 'export', done: total, total, finished: true });
 }
 

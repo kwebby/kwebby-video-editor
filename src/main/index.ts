@@ -9,6 +9,7 @@ import { IPC } from '../shared/ipc';
 import { discardRecovery } from './autosave';
 import { handleMediaProtocol, registerMediaScheme } from './media-protocol';
 import { registerIpc } from './ipc';
+import { projectFileIn } from './open-file';
 
 export const APP_NAME = APP_FULL_NAME;
 const isMac = process.platform === 'darwin';
@@ -24,6 +25,9 @@ const docState = { dirty: false, projectId: '', hasPath: false };
 let allowClose = false;
 /** Cmd+Q / Quit: finish quitting after the close prompt is answered with Save or Don't Save. */
 let quitRequested = false;
+
+/** A project opened from Explorer or Finder, kept until the window asks for it. */
+let openedFile = projectFileIn(process.argv.slice(1), process.cwd());
 
 export function getMainWindow(): BrowserWindow | null {
   return mainWindow;
@@ -97,6 +101,20 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+}
+
+/** Bring the window forward and, when there is a file, tell it to open that project. */
+function openFromSystem(file: string | null): void {
+  if (file) openedFile = file;
+  if (!app.isReady()) return; // the first window asks for the file when it loads
+  if (!mainWindow) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (file) mainWindow.webContents.send(IPC.openedFile);
 }
 
 function send(command: string) {
@@ -185,6 +203,7 @@ function buildMenu(): void {
         { label: `Visit ${WATERMARK}`, click: () => void shell.openExternal(COMPANY_URL) },
         { type: 'separator' },
         item('Open-Source Licences…', 'app:licences'),
+        ...(isMac ? [] : [{ role: 'about' as const }]),
       ],
     },
   ];
@@ -192,6 +211,8 @@ function buildMenu(): void {
 }
 
 app.setName(APP_NAME);
+// Same id as the installer's shortcuts, so a copy started from a project file shares their taskbar button.
+if (process.platform === 'win32') app.setAppUserModelId('com.kwebby.videoeditor');
 app.setAboutPanelOptions({
   applicationName: APP_NAME,
   copyright: `${COPYRIGHT}\n${COMPANY_URL}`,
@@ -201,11 +222,38 @@ app.setAboutPanelOptions({
   iconPath: appIconPath,
 });
 
-app.whenReady().then(() => {
+// macOS sends opened files as events, sometimes before the app is ready.
+app.on('open-file', (e, path) => {
+  e.preventDefault();
+  openFromSystem(projectFileIn([path], '/'));
+});
+
+// Windows and Linux start the app again instead: that second copy passes its file to the first one and quits.
+const firstCopy = isMac || app.requestSingleInstanceLock({ file: openedFile });
+if (firstCopy) {
+  app.on('second-instance', (_e, _argv, cwd, data) => {
+    openFromSystem(projectFileIn([(data as { file?: unknown } | null)?.file], cwd));
+  });
+  void app.whenReady().then(start);
+} else {
+  app.quit();
+}
+
+function start(): void {
   if (isMac && !app.isPackaged) app.dock?.setIcon(appIconPath);
   handleMediaProtocol();
   registerIpc(getMainWindow);
   ipcMain.on(IPC.setTitle, (_e, title: string) => mainWindow?.setTitle(title));
+  // Electron hides the menu bar when the title bar is hidden (Windows, Linux), so the top bar has a Menu button.
+  ipcMain.on(IPC.showMenu, (_e, x: unknown, y: unknown) => {
+    if (!mainWindow || typeof x !== 'number' || typeof y !== 'number') return;
+    Menu.getApplicationMenu()?.popup({ window: mainWindow, x: Math.round(x), y: Math.round(y) });
+  });
+  ipcMain.handle(IPC.takeOpenedFile, () => {
+    const file = openedFile;
+    openedFile = null;
+    return file;
+  });
   ipcMain.on(IPC.setDirty, (_e, dirty: unknown, projectId: unknown, hasPath: unknown) => {
     docState.dirty = dirty === true;
     docState.projectId = typeof projectId === 'string' ? projectId : '';
@@ -221,7 +269,7 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
-});
+}
 
 app.on('before-quit', () => {
   quitRequested = true;

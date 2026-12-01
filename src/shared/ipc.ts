@@ -41,6 +41,9 @@ export const IPC = {
 
   menu: 'menu:command', // main → renderer event
   setTitle: 'window:setTitle',
+  showMenu: 'window:showMenu',
+  openedFile: 'projects:openedFile', // main → renderer event
+  takeOpenedFile: 'projects:takeOpenedFile',
 } as const;
 
 /** Custom protocol used to stream local media into <video>/<audio> with Range support. */

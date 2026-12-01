@@ -8,6 +8,7 @@ import type { Clip, Seconds } from '@shared/types';
 import { Plus, X } from 'lucide-react';
 import { Panel } from '../../components/Panel';
 import { useApp } from '../../app-store';
+import { shortcut } from '../../pages/page-utils';
 import { getSequence, useEditor, useMediaMap, useSequence } from '../store';
 import { BOTTOM_PAD, HEADER_W, RULER_H, computeLayout } from './layout';
 import { Lane, type LaneTransition } from './Lane';
@@ -298,7 +299,7 @@ export function Timeline() {
       active={seq.id}
       onTab={(id) => useEditor.getState().setActiveSequence(id)}
       actions={
-        <button className="icon-btn sm" title="New Sequence (⌘N)" aria-label="New sequence" onClick={() => useApp.getState().setDialog({ kind: 'newSequence' })}>
+        <button className="icon-btn sm" title={`New Sequence (${shortcut('Cmd+N')})`} aria-label="New sequence" onClick={() => useApp.getState().setDialog({ kind: 'newSequence' })}>
           <Plus size={13} />
         </button>
       }

@@ -30,13 +30,15 @@ src/
     export-graph.ts  sequence → ffmpeg args + filter_complex
   main/              Electron main process (Node)
     index.ts         window, menu, protocol registration
+    open-file.ts     finds the project file when the app is opened from Explorer or Finder
     media-protocol.ts media://local/<abs path> with HTTP Range (206) for <video> seeking
     ipc.ts           ipcMain handlers implementing DesktopApi
     ffmpeg/          paths, probe, thumbnails, waveform, job queue, hw detection
     projects.ts      .cfproj save/open + recent list in userData
   preload/index.ts   contextBridge → window.api (sandboxed, contextIsolation)
   renderer/src/
-    App.tsx          top bar (Home · Convert · Encode · Edit) + routing + menu commands
+    App.tsx          top bar (Home · Convert · Encode · Edit) + routing + menu commands; on Windows and Linux also the
+                     Menu button (Electron shows no menu bar when the title bar is hidden)
     app-store.ts     view, job mirror, ffmpeg info, recent projects, toasts
     pages/           Dashboard, Converter, Encoder, NewProjectDialog
     editor/

@@ -44,6 +44,7 @@
   display: flex;
   gap: 2px;
 }
+.topbar-menu,
 .topbar-tab {
   display: inline-flex;
   align-items: center;
@@ -57,6 +58,12 @@
   font-size: var(--fs-md);
   cursor: pointer;
 }
+.topbar-menu {
+  flex: none;
+  margin-right: -6px;
+  padding: 0 8px;
+}
+.topbar-menu:hover,
 .topbar-tab:hover {
   background: var(--bg-hover);
   color: var(--text);
@@ -69,6 +76,7 @@
 
 .topbar-title {
   flex: 1;
+  min-width: 0;
   text-align: center;
   color: var(--text-2);
   font-size: var(--fs-md);
@@ -80,7 +88,13 @@
   justify-content: center;
   gap: 6px;
 }
+.topbar-title > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .dirty-dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;

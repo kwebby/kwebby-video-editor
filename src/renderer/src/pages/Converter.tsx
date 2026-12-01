@@ -27,6 +27,7 @@ import {
   CONVERT_TARGETS,
   buildEncodeArgs,
   convertSettings,
+  convertTargetDetail,
   describeSettings,
   effectiveSettings,
   expectedDuration,
@@ -233,7 +234,7 @@ export function Converter() {
                 >
                   <span className="cv-fmt-icon">{TARGET_ICON[t.id]}</span>
                   <span className="cv-fmt-name">{t.label}</span>
-                  <span className="cv-fmt-detail">{t.detail}</span>
+                  <span className="cv-fmt-detail">{convertTargetDetail(t, ffmpeg?.encoders ?? [])}</span>
                 </button>
               ))}
             </div>

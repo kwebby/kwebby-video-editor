@@ -28,6 +28,7 @@ import { formatDuration, toTimecode } from '@shared/time';
 import type { Clip, MediaItem, Sequence, TransitionType } from '@shared/types';
 import { Panel } from '../../components/Panel';
 import { useApp } from '../../app-store';
+import { shortcut } from '../../pages/page-utils';
 import { useEditor, useSequence } from '../store';
 import { deleteSequence, importMedia, importMediaDialog, renameMedia, renameSequence } from '../project-actions';
 import { MenuHost, RenameInput, SequenceRow, SequenceTile, type BinMenuTarget } from './BinExtras';
@@ -367,7 +368,7 @@ function ProjectTab() {
           />
         )}
         <div className="spacer" />
-        <button type="button" className="icon-btn sm" onClick={() => void importMediaDialog()} title="Import media (⌘I)" aria-label="Import media">
+        <button type="button" className="icon-btn sm" onClick={() => void importMediaDialog()} title={`Import media (${shortcut('Cmd+I')})`} aria-label="Import media">
           <FolderInput size={14} />
         </button>
         <div className="pp-menu-wrap">
@@ -916,9 +917,9 @@ function EffectsTab() {
               className="btn sm"
               disabled={!selectedTr}
               onClick={() => selectedTr && applyTransitionAtPlayhead(selectedTr, duration)}
-              title={`Apply ${selectedTr ? transitionLabel(selectedTr) : 'transition'} at the edit point nearest the playhead on targeted tracks (Cross Dissolve: ⌘/Ctrl+D)`}
+              title={`Apply ${selectedTr ? transitionLabel(selectedTr) : 'transition'} at the edit point nearest the playhead on targeted tracks (Cross Dissolve: ${shortcut('Cmd+D')})`}
             >
-              Apply to playhead <kbd>⌘D</kbd>
+              Apply to playhead <kbd>{shortcut('Cmd+D')}</kbd>
             </button>
             <select className="mon-select" value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Transition duration" title="Transition duration">
               {[0.25, 0.5, 1, 1.5, 2, 3].map((d) => (

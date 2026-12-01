@@ -396,6 +396,14 @@ export function resolveVideoEncoder(
   return { encoder: info.cpu[0], hardware: false, fellBack: false };
 }
 
+/**
+ * AV1 replaces VP9 when this FFmpeg can't encode VP9 (the bundled Windows Arm build). WebM and MKV hold both, and both
+ * use the same CRF scale.
+ */
+function codecFor(codec: VideoCodecId, availableEncoders: string[]): VideoCodecId {
+  return codec === 'vp9' && !VIDEO_CODECS.vp9.cpu.some((e) => has(availableEncoders, e)) ? 'av1' : codec;
+}
+
 function resolveAudioEncoder(codec: AudioCodecId, availableEncoders: string[]): string {
   const info = AUDIO_CODECS[codec];
   return info.encoders.find((e) => has(availableEncoders, e)) ?? info.encoders[0] ?? '';
@@ -765,6 +773,19 @@ export function passLogToken(id: string): string {
 }
 export const PASSLOG_TOKEN_RE = /@@passlog:([A-Za-z0-9_-]+)@@/g;
 
+/**
+ * Replace pass-log placeholders with real path prefixes. The x265 path sits inside kvQuote's single quotes, so any
+ * quote in the path itself (a user folder like O'Brien) is escaped there.
+ */
+export function fillPassLogs(args: string[], pathFor: (id: string) => string): string[] {
+  return args.map((a, i) =>
+    a.replace(PASSLOG_TOKEN_RE, (_m, id: string) => {
+      const path = pathFor(id);
+      return args[i - 1] === '-x265-params' ? path.replace(/'/g, "'\\''") : path;
+    }),
+  );
+}
+
 /** Expected output duration (for progress): trim range, else the probed duration. */
 export function expectedDuration(settings: Pick<EncodeSettings, 'trimStart' | 'trimEnd'>, probe: Pick<ProbeResult, 'duration'> | null | undefined): Seconds {
   const total = probe?.duration ?? 0;
@@ -773,8 +794,11 @@ export function expectedDuration(settings: Pick<EncodeSettings, 'trimStart' | 't
   return Math.max(0, end - start);
 }
 
-/** Resolve 'copy' streams against the source: copy when the container accepts the codec, else transcode. */
-export function effectiveSettings(settings: EncodeSettings, probe?: ProbeResult | null): EncodeSettings {
+/**
+ * The settings an encode will really use: 'copy' streams are copied when the container accepts the codec, else
+ * transcoded, and codecs this FFmpeg can't encode are replaced (`availableEncoders` empty = unknown, no replacement).
+ */
+export function effectiveSettings(settings: EncodeSettings, probe?: ProbeResult | null, availableEncoders: string[] = []): EncodeSettings {
   const s = { ...settings };
   const c = CONTAINERS[s.container];
   if (c.kind === 'audio') s.videoCodec = 'none';
@@ -791,6 +815,7 @@ export function effectiveSettings(settings: EncodeSettings, probe?: ProbeResult 
     // Audio-only source into a video container: audio-only output (no empty video track).
     if (!probe.hasVideo && c.kind === 'video') s.videoCodec = 'none';
   }
+  s.videoCodec = codecFor(s.videoCodec, availableEncoders);
   return s;
 }
 
@@ -807,7 +832,7 @@ export function buildEncodeArgs(
   hwEncoders: string[],
   opts: EncodeArgOptions = {},
 ): string[] {
-  const s = effectiveSettings(settings, probe);
+  const s = effectiveSettings(settings, probe, availableEncoders);
   const container = CONTAINERS[s.container];
   const args: string[] = [];
   const start = s.trimStart && s.trimStart > 0 ? s.trimStart : 0;
@@ -863,7 +888,7 @@ export function buildEncodePasses(
   hwEncoders: string[],
   opts: { passLogId: string; ffmpegMajor?: number },
 ): string[][] {
-  const s = effectiveSettings(settings, probe);
+  const s = effectiveSettings(settings, probe, availableEncoders);
   if (!usesTwoPass(s, availableEncoders, hwEncoders)) {
     return [buildEncodeArgs(input, output, s, probe, availableEncoders, hwEncoders, { ffmpegMajor: opts.ffmpegMajor })];
   }
@@ -966,6 +991,11 @@ export const CONVERT_TARGETS: ConvertTarget[] = [
   { id: 'flac', label: 'FLAC', detail: 'Lossless', kind: 'audio', needsVideo: false, needsAudio: true },
   { id: 'extract-audio', label: 'Audio only', detail: 'Copy stream', kind: 'audio', needsVideo: false, needsAudio: true },
 ];
+
+/** What a target makes with this FFmpeg, e.g. "AV1 · Opus" for WebM when it has no VP9 encoder. */
+export function convertTargetDetail(target: ConvertTarget, availableEncoders: string[]): string {
+  return target.id === 'webm' ? `${VIDEO_CODECS[codecFor('vp9', availableEncoders)].label} · Opus` : target.detail;
+}
 
 export interface ConvertOptions {
   /** Short-side limit, e.g. 1080 → fits inside 1920×1080 (orientation-aware). Undefined = keep. */
@@ -1208,7 +1238,7 @@ export function describeSettings(settings: EncodeSettings, probe: ProbeResult | 
   audio: string;
   twoPass: boolean;
 } {
-  const s = effectiveSettings(settings, probe);
+  const s = effectiveSettings(settings, probe, availableEncoders);
   const encoder = resolveVideoEncoder(s.videoCodec, s.hwAccel, availableEncoders, hwEncoders);
   let video = '';
   if (s.videoCodec === 'none' || CONTAINERS[s.container].kind === 'audio') video = 'No video';
