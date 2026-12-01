@@ -20,7 +20,7 @@ const semi = `${LINES.map((l) => `; ${l}`).join('\n')}\n`;
 const xml = `<!--\n${LINES.map((l) => `  ${l}`).join('\n')}\n-->\n`;
 const HEADERS = {
   '.ts': block, '.tsx': block, '.mts': block, '.mjs': block, '.cjs': block, '.css': block,
-  '.sh': hash, '.yml': hash, '.nsh': semi, '.html': xml, '.svg': xml,
+  '.sh': hash, '.yml': hash, '.ps1': hash, '.nsh': semi, '.html': xml, '.svg': xml,
 };
 
 const FOLDERS = ['src', 'tests', 'scripts', 'build'];

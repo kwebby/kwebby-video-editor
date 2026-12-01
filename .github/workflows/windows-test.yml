@@ -1,0 +1,90 @@
+# Video Editor and Encoder by Kwebby · Ramanpal Singh · https://kwebby.com/
+# © 2026 Kwebby · Ramanpal Singh. All rights reserved.
+# Builds the Windows installers, then installs and uses the app on real x64 and Arm Windows.
+# See scripts/windows-test/README.md. The installers are never uploaded: only the report, screenshots and file lists are.
+name: Windows app test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-fixes]
+
+permissions:
+  contents: read
+  actions: read # to download the FFmpeg builds below
+
+concurrency:
+  group: windows-test-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The "Windows FFmpeg (no DVD)" run that made the builds pinned in scripts/fetch-ffmpeg.sh. Its files are kept until
+  # 2026-12-14. Once release v0.1.0 has them, remove this and the download step: the script then downloads them itself.
+  FFMPEG_RUN: '46435330806'
+
+jobs:
+  test:
+    name: Build and test (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: windows-ffmpeg-win*
+          path: ffmpeg-builds
+          run-id: ${{ env.FFMPEG_RUN }}
+          github-token: ${{ github.token }}
+      - name: Add FFmpeg
+        run: |
+          mkdir -p release/ffmpeg-windows
+          cp ffmpeg-builds/windows-ffmpeg-win64/*.zip release/ffmpeg-windows/FFmpeg-9.1-win-x64.zip
+          cp ffmpeg-builds/windows-ffmpeg-winarm64/*.zip release/ffmpeg-windows/FFmpeg-9.1-win-arm64.zip
+          PATH="$PATH:/usr/bin/core_perl" scripts/fetch-ffmpeg.sh # core_perl has shasum
+      - name: Install packages
+        id: packages
+        run: npm ci
+      - name: Check types
+        run: npm run typecheck
+      - name: Run the unit tests
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        env:
+          CLIPFORGE_FFMPEG: ${{ github.workspace }}\resources\ffmpeg\win32-${{ matrix.arch }}\ffmpeg.exe
+        run: npm test
+      - name: Build the installer
+        id: build
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        run: |
+          npm run build
+          npx electron-builder --win nsis "--${{ matrix.arch }}"
+          git status --short
+          sha256sum release/*/*.exe
+      - name: Install and use the app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 40
+        run: node scripts/windows-test/run.mjs release/*/Kwebby-Video-Editor-*-win-${{ matrix.arch }}.exe results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          name: windows-test-${{ matrix.arch }}
+          path: results
+          if-no-files-found: error
+          retention-days: 14

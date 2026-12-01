@@ -84,7 +84,7 @@ describe('export graph', () => {
 
 /* ------------------------------------------------ real ffmpeg render */
 
-const FFMPEG = ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg'].find((p) => existsSync(p));
+const FFMPEG = [process.env.CLIPFORGE_FFMPEG, '/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg'].find((p): p is string => !!p && existsSync(p));
 
 describe.skipIf(!FFMPEG)('export graph renders with ffmpeg', () => {
   it('renders a timeline with a dissolve, a scaled V2 clip, a graphic and audio crossfade', () => {
@@ -132,7 +132,7 @@ describe.skipIf(!FFMPEG)('export graph renders with ffmpeg', () => {
     ], { encoding: 'utf8' });
     expect(res.stderr).toBe('');
     expect(res.status).toBe(0);
-    const probe = execFileSync(FFMPEG!.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-show_entries', 'stream=codec_type,nb_frames,duration', '-of', 'json', out], { encoding: 'utf8' });
+    const probe = execFileSync(FFMPEG!.replace(/ffmpeg(\.exe)?$/, 'ffprobe$1'), ['-v', 'error', '-show_entries', 'stream=codec_type,nb_frames,duration', '-of', 'json', out], { encoding: 'utf8' });
     const streams = JSON.parse(probe).streams as { codec_type: string; nb_frames: string; duration: string }[];
     const v = streams.find((s) => s.codec_type === 'video')!;
     const a = streams.find((s) => s.codec_type === 'audio')!;
