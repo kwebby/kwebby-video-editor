@@ -103,14 +103,22 @@ async function dialogWindow(match, ms = 20_000) {
   return until(() => windows().find((w) => w.Class === '#32770' && ids.has(w.ProcessId) && (!match || w.Title.includes(match))), `a "${match ?? 'message'}" window`, ms);
 }
 
+const type = (text) => native('keys', text, exeName);
+
 /** Type a path in an open, save or folder window, and confirm it. */
-async function chooseFile(title, path) {
+async function chooseFile(title, path, folder = false) {
   const dialog = await dialogWindow(title);
   await sleep(1200);
   native('focus', dialog.Handle);
-  native('paste', path);
+  native('paste', path, exeName);
   native('screenshot', picture(title));
-  native('keys', '{ENTER}');
+  type('{ENTER}');
+  if (folder) {
+    // The first Enter opens the folder; the second one chooses it.
+    await sleep(1500);
+    native('screenshot', picture(title));
+    type('{ENTER}');
+  }
   await until(() => !windows().some((w) => w.Handle === dialog.Handle), `the "${title}" window to close`);
 }
 
@@ -126,7 +134,7 @@ async function focusApp() {
 
 async function keys(text) {
   await focusApp();
-  native('keys', text);
+  type(text);
 }
 
 /** Real mouse click at a point in the page. */
@@ -134,7 +142,7 @@ async function clickScreen({ x, y }) {
   const w = await js('({ x: screenX, y: screenY, border: (outerWidth - innerWidth) / 2, extra: outerHeight - innerHeight, scale: devicePixelRatio })');
   const left = w.x + w.border + x;
   const top = w.y + Math.max(0, w.extra - w.border) + y;
-  native('click', Math.round(left * w.scale), Math.round(top * w.scale));
+  native('click', Math.round(left * w.scale), Math.round(top * w.scale), exeName);
 }
 
 async function screenshot(name) {
@@ -386,6 +394,9 @@ if (WIN) {
       const w = await until(() => appWindow(), 'the app window');
       await sleep(1500);
       await screenshot('small screen');
+      await tab('Edit');
+      await sleep(1000);
+      await screenshot('small screen editor');
       const size = `window ${w.Left},${w.Top} to ${w.Right},${w.Bottom}; space ${screen.workLeft},${screen.workTop} to ${screen.workRight},${screen.workBottom}`;
       // Windows adds up to 8 invisible pixels around a window for resizing.
       check(w.Left >= screen.workLeft - 8 && w.Top >= screen.workTop - 8 && w.Right <= screen.workRight + 8 && w.Bottom <= screen.workBottom + 8, size);
@@ -435,10 +446,10 @@ if (WIN) {
     await screenshot('menu');
     check(menu, 'No menu window appeared');
     // File, Edit, View, Window, Help; then Hire us, Visit, Open-Source Licences.
-    native('keys', '{DOWN 5}{RIGHT}');
+    type('{DOWN 5}{RIGHT}');
     await sleep(600);
     native('screenshot', picture('help menu'));
-    native('keys', '{DOWN 2}{ENTER}');
+    type('{DOWN 2}{ENTER}');
     await until(() => js("!!document.querySelector('#lic-ffmpeg')"), 'the Licences window');
     await sleep(500);
     await screenshot('licences');
@@ -451,10 +462,10 @@ if (WIN) {
     await focusApp();
     await clickScreen(await point('.topbar-menu'));
     await sleep(800);
-    native('keys', '{DOWN 5}{RIGHT}');
+    type('{DOWN 5}{RIGHT}');
     await sleep(400);
-    native('keys', '{DOWN 3}{ENTER}');
-    const about = await dialogWindow('About', 10_000);
+    type('{DOWN 3}{ENTER}');
+    const about = await dialogWindow(NAME, 10_000);
     await sleep(500);
     native('screenshot', picture('about'));
     native('close', about.Handle);
@@ -762,7 +773,7 @@ if (WIN) {
     const target = join(work, 'Unpacked here');
     mkdirSync(target);
     await launch([packageFile]);
-    await chooseFile('Choose where to unpack', target);
+    await chooseFile('Choose where to unpack', target, true);
     await until(() => appWindow('Project B'), 'the unpacked project', 30_000);
     await sleep(1500);
     await screenshot('unpacked project');
@@ -772,6 +783,10 @@ if (WIN) {
     await closeApp();
     return files.join(', ');
   });
+  if (app) {
+    app.child.kill();
+    await waitForQuit();
+  }
 } else if (app) {
   await closeApp();
 }
@@ -795,7 +810,8 @@ if (WIN) {
     writeFileSync(join(out, 'after-uninstall.json'), JSON.stringify(after, null, 2));
     check(!list(after.entries).length, 'The app is still listed in Installed apps');
     check(!list(after.shortcuts).length, `Shortcuts left: ${list(after.shortcuts).map((s) => s.file).join(', ')}`);
-    check(!after.command, `.veproj still opens with: ${after.command}`);
+    check(!after.command && !after.fileType, `.veproj is still set to "${after.fileType}" (${after.command})`);
+    check(!JSON.stringify(pages).includes('is running'), 'The uninstaller says the app is still running');
     check(existsSync(projectA) && existsSync(projectB) && existsSync(clip), 'Projects or media were deleted');
     const left = existsSync(installDir) ? readdirSync(installDir) : [];
     check(!left.length, `Files left: ${left.join(', ')}`);

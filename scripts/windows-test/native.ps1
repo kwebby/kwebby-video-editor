@@ -52,7 +52,11 @@ public static class Desk {
     public uint Reserved1; public uint Reserved2; public uint PanningWidth; public uint PanningHeight;
   }
 
+  [StructLayout(LayoutKind.Sequential)]
+  public struct POINT { public int X; public int Y; }
+
   delegate bool EnumProc(IntPtr hwnd, IntPtr data);
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
   [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr data);
   [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc cb, IntPtr data);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
@@ -110,6 +114,21 @@ public static class Desk {
     return list.ToArray();
   }
 
+  static int Owner(IntPtr h) {
+    uint pid;
+    GetWindowThreadProcessId(h, out pid);
+    return (int)pid;
+  }
+
+  public static int OwnerAt(int x, int y) {
+    POINT p = new POINT();
+    p.X = x;
+    p.Y = y;
+    return Owner(WindowFromPoint(p));
+  }
+
+  public static int ForegroundOwner() { return Owner(GetForegroundWindow()); }
+
   public static void Click(int x, int y) {
     SetCursorPos(x, y);
     Thread.Sleep(150);
@@ -160,6 +179,18 @@ function Save-Screen([string]$path) {
   }
 }
 
+function Get-Name([int]$id) {
+  $process = Get-Process -Id $id -ErrorAction SilentlyContinue
+  if ($process) { return "$($process.Name).exe" }
+  return 'an unknown program'
+}
+
+# Real clicks and keys must never reach another program, such as a Windows message on top of the app.
+function Assert-Program([int]$id, [string]$expected, [string]$what) {
+  $name = Get-Name $id
+  if ($name -ne $expected) { throw "The $what would go to $name, not $expected" }
+}
+
 function Read-Default([string]$key) {
   if (-not (Test-Path -LiteralPath $key)) { return $null }
   return (Get-Item -LiteralPath $key).GetValue('')
@@ -185,17 +216,54 @@ switch ($Action) {
   # resolution <width> <height>
   'resolution' { Out-Json @{ result = [Desk]::Resolution([int]$A, [int]$B) } }
 
-  # focus <window>, click <x> <y>, keys <SendKeys text>, paste <text> (replaces what is in the field)
+  # focus <window>
   'focus' { Out-Json @{ focused = [Desk]::Focus([long]$A) } }
-  'click' { [Desk]::Click([int]$A, [int]$B); Out-Json @{ clicked = $true } }
-  'keys' { [System.Windows.Forms.SendKeys]::SendWait($A); Out-Json @{ sent = $A } }
+
+  # click <x> <y> <program.exe>, keys <SendKeys text> <program.exe>, paste <text> <program.exe> (replaces the field's text).
+  # They stop if the click or keys would go to any other program.
+  'click' {
+    Assert-Program ([Desk]::OwnerAt([int]$A, [int]$B)) $C 'click'
+    [Desk]::Click([int]$A, [int]$B)
+    Out-Json @{ clicked = $true }
+  }
+  'keys' {
+    Assert-Program ([Desk]::ForegroundOwner()) $B 'keys'
+    [System.Windows.Forms.SendKeys]::SendWait($A)
+    Out-Json @{ sent = $A }
+  }
   'paste' {
+    Assert-Program ([Desk]::ForegroundOwner()) $B 'text'
     [System.Windows.Forms.Clipboard]::SetText($A)
     [System.Windows.Forms.SendKeys]::SendWait('^a')
     Start-Sleep -Milliseconds 150
     [System.Windows.Forms.SendKeys]::SendWait('^v')
     Start-Sleep -Milliseconds 400
     Out-Json @{ pasted = $A }
+  }
+
+  # first-use: close Windows' "Choose privacy settings" screen without choosing anything. Only for a temporary test PC:
+  # GitHub's Arm machines start with this screen over the whole desktop. Other programs are never closed.
+  'first-use' {
+    $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
+    if (-not (Test-Path $policy)) { [void](New-Item -Path $policy -Force) }
+    Set-ItemProperty -Path $policy -Name DisablePrivacyExperience -Value 1 -Type DWord
+    $known = @('WWAHost.exe', 'CloudExperienceHost.exe', 'UserOOBEBroker.exe')
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $seen = New-Object System.Collections.ArrayList
+    for ($i = 0; $i -lt 5; $i++) {
+      $id = [Desk]::OwnerAt([int]($bounds.Width / 2), [int]($bounds.Height / 2))
+      $name = Get-Name $id
+      [void]$seen.Add($name)
+      if ($known -notcontains $name) { break }
+      Stop-Process -Id $id -Force
+      Start-Sleep -Seconds 4
+    }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) {
+      Start-Process explorer.exe
+      Start-Sleep -Seconds 8
+    }
+    Out-Json @{ onTop = $seen; foreground = (Get-Name ([Desk]::ForegroundOwner()))
+      running = @(Get-Process | Where-Object { $_.Name -match 'OOBE|WWAHost|CloudExperience|explorer' } | ForEach-Object { $_.Name }) }
   }
 
   # close <window>: the same as its close button

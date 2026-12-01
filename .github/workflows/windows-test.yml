@@ -77,6 +77,10 @@ jobs:
           npx electron-builder --win nsis "--${{ matrix.arch }}"
           git status --short
           sha256sum release/*/*.exe
+      - name: Close Windows' first-use screen
+        if: ${{ !cancelled() && matrix.arch == 'arm64' }}
+        shell: powershell
+        run: scripts/windows-test/native.ps1 -Action first-use
       - name: Install and use the app
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 40
