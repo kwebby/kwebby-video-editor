@@ -23,7 +23,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "dist:mac": "npm run build && electron-builder --mac",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 && electron-builder --win nsis --arm64"
+    "dist:win": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "immer": "11.2.10",
